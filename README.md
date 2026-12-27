@@ -17,8 +17,8 @@ The custom options of the product form in the admin have the type **Product** wi
 | **Attribute Option Preselect** | `attributeId:attributeOptionId` (or only `attributeId` for the first option), separated by commas |
 
 - **Price:** the final price of the linked product, for a configurable product the final price of the selected
-  variant, so special prices and catalog price rules apply. A price that is stored for the option (for example through
-  the API) replaces the price of a simple product.
+  variant, so special prices and catalog price rules apply. Magento does not store
+  a price of its own for options of this type.
 - **Attached options** are part of the price of the cart item, like other custom options, and are taxed with its tax
   class.
 - **Unattached options** are added once per cart item, also for a quantity above 1. Their price is added to the row

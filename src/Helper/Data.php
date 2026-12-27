@@ -18,6 +18,7 @@ use Magento\Catalog\Pricing\Price\FinalPrice;
 use Magento\ConfigurableProduct\Model\Product\Type\Configurable;
 use Magento\Framework\DataObject;
 use Magento\Framework\Event\ManagerInterface;
+use Magento\Framework\Exception\LocalizedException;
 
 /**
  * The products of options with the type "product" and their prices.
@@ -183,7 +184,7 @@ class Data
      * Returns the price of the option.
      *
      * This is the price entered for the option, or the final price of its product, if no price was entered. The price
-     * is a catalog price, with tax if the catalog prices include tax.
+     * is a catalog price in the base currency, with tax if the catalog prices include tax.
      *
      * @param Option $option
      *
@@ -309,7 +310,12 @@ class Data
     }
 
     /**
-     * Returns the final price of the product as catalog price, without the adjustments for the display (tax).
+     * Returns the final price of the product in the base currency.
+     *
+     * This is a catalog price, without the adjustments for the display (tax).
+     *
+     * The price information of Magento has the price in the currency of the customer. It is only used for composite
+     * products (the lowest price of a configurable product without a selected variant) and converted back.
      *
      * @param Product $product
      *
@@ -317,7 +323,43 @@ class Data
      */
     public function getProductPrice(Product $product): float
     {
-        return $product->getPriceInfo()->getPrice(FinalPrice::PRICE_CODE)->getValue();
+        if (! $product->isComposite()) {
+            return $this->floatValue($product->getFinalPrice());
+        }
+
+        $price = $product->getPriceInfo()->getPrice(FinalPrice::PRICE_CODE)->getValue();
+        $currencyRate = $this->getCurrencyRate($product);
+
+        return $currencyRate > 0 ? $price / $currencyRate : $price;
+    }
+
+    /**
+     * Returns the rate from the base currency to the currency of the customer.
+     *
+     * @param Product $product
+     *
+     * @return float
+     */
+    private function getCurrencyRate(Product $product): float
+    {
+        try {
+            return $this->floatValue($product->getStore()->getCurrentCurrencyRate());
+        } catch (LocalizedException) {
+            // the store of the product does not exist: Magento has not converted the price
+            return 1.0;
+        }
+    }
+
+    /**
+     * Returns the value as float, Magento has prices and rates from the database as strings.
+     *
+     * @param mixed $value
+     *
+     * @return float
+     */
+    private function floatValue(mixed $value): float
+    {
+        return is_numeric($value) ? (float)$value : 0.0;
     }
 
     /**
@@ -350,6 +392,12 @@ class Data
 
             $optionId = $this->variables->stringValueOrDefault($option->getId());
             $priceConfiguration = $config[ $optionId ] ?? [];
+
+            // Magento does not convert the old price of options to the currency of the customer
+            if (isset($priceConfiguration[ 'prices' ][ 'oldPrice' ], $priceConfiguration[ 'prices' ][ 'finalPrice' ])) {
+                $priceConfiguration[ 'prices' ][ 'oldPrice' ][ 'amount' ] =
+                    $priceConfiguration[ 'prices' ][ 'finalPrice' ][ 'amount' ];
+            }
 
             $config[ $optionId ] = [$this->variables->stringValueOrDefault($product->getId()) => $priceConfiguration];
 

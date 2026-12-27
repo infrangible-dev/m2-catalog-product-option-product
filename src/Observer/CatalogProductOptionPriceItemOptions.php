@@ -32,7 +32,7 @@ class CatalogProductOptionPriceItemOptions implements ObserverInterface
     }
 
     /**
-     * Sets the price, "display" and "attached".
+     * Sets the price, "display", "attached" and, for unattached options, the tax class of the product of the option.
      *
      * @param Observer $observer
      *
@@ -64,5 +64,13 @@ class CatalogProductOptionPriceItemOptions implements ObserverInterface
         $transportObject->setData('price', $this->helper->getCartOptionPrice($product, $option, $value));
         $transportObject->setData('display', true);
         $transportObject->setData('attached', ! $this->helper->isUnattached($option));
+
+        if ($this->helper->isUnattached($option)) {
+            $taxProduct =
+                $this->helper->getSelectedProduct($option, $value) ?? $this->helper->getOptionProduct($option);
+
+            // 0 is no tax class: the product is not taxed
+            $transportObject->setData('tax_class_id', $taxProduct?->getData('tax_class_id') ?? 0);
+        }
     }
 }

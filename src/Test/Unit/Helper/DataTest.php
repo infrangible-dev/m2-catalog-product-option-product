@@ -22,6 +22,7 @@ use Magento\Framework\DataObject;
 use Magento\Framework\Event\ManagerInterface;
 use Magento\Framework\Pricing\Price\PriceInterface;
 use Magento\Framework\Pricing\PriceInfo\Base;
+use Magento\Store\Model\Store;
 use PHPUnit\Framework\TestCase;
 use ReflectionException;
 
@@ -103,8 +104,12 @@ class DataTest extends TestCase
      */
     private function createProduct(int $productId, string $typeId = 'simple', float $finalPrice = 0.0): Product
     {
+        $store = $this->createStub(Store::class);
+        $store->method('getCurrentCurrencyRate')->willReturn(2.0);
+
+        // like Magento, the price information has the price in the currency of the customer
         $price = $this->createStub(PriceInterface::class);
-        $price->method('getValue')->willReturn($finalPrice);
+        $price->method('getValue')->willReturn($finalPrice * 2);
 
         $priceInfo = $this->createStub(Base::class);
         $priceInfo->method('getPrice')->willReturn($price);
@@ -113,6 +118,9 @@ class DataTest extends TestCase
         $product->method('getId')->willReturn($productId > 0 ? (string)$productId : null);
         $product->method('getTypeId')->willReturn($typeId);
         $product->method('getPriceInfo')->willReturn($priceInfo);
+        $product->method('getFinalPrice')->willReturn($finalPrice);
+        $product->method('isComposite')->willReturn($typeId !== 'simple');
+        $product->method('getStore')->willReturn($store);
 
         return $product;
     }
@@ -373,7 +381,7 @@ class DataTest extends TestCase
         $this->products[ 5 ] = $this->createProduct(5);
         $this->addConfigurableProduct();
         $config = [
-            '1' => ['prices' => ['finalPrice' => ['amount' => 7.0]]],
+            '1' => ['prices' => ['oldPrice' => ['amount' => 7.0], 'finalPrice' => ['amount' => 14.0]]],
             '2' => ['prices' => ['finalPrice' => ['amount' => 30.0]]],
             '3' => ['prices' => ['finalPrice' => ['amount' => 2.0]]]
         ];
@@ -386,7 +394,11 @@ class DataTest extends TestCase
 
         $result = $this->createHelper()->prepareProductOptionsConfig($config, $options);
 
-        $this->assertSame(['5' => $config[ '1' ]], $result[ '1' ]);
+        // the old price is in the currency of the customer, like the final price
+        $this->assertSame(
+            ['5' => ['prices' => ['oldPrice' => ['amount' => 14.0], 'finalPrice' => ['amount' => 14.0]]]],
+            $result[ '1' ]
+        );
         $this->assertSame(
             [
                 '10' => $config[ '2' ],

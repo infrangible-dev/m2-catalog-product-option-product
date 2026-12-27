@@ -1,5 +1,23 @@
 # Changelog
 
+## 2.0.3
+
+### Fixed
+
+- In other currencies than the base currency, the final price of the linked product was converted twice: on the product
+  page, in the cart and in the order. At a rate of 2, an option product for 7 cost 28 instead of 14. Prices in the base
+  currency were not affected.
+
+### Added
+
+- Unattached options pass the tax class of their product on to `infrangible/m2-catalog-product-option-cart`, which shows
+  their prices with the right tax since version 2.0.1.
+
+### Changed
+
+- The README no longer says that a price can be stored for the option through the API: Magento does not save it for
+  options of this type.
+
 ## 2.0.2
 
 ### Changed
