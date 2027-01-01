@@ -56,6 +56,12 @@ When these modules are installed, options with a product work with them as well:
 - [Infrangible Catalog Product Option Code](https://www.infrangible.dev/modules/catalog-product-option-code): the
   option type is one of the types with a value code.
 
+## Hyvä
+
+For stores with a Hyvä theme, install
+[Infrangible Catalog Product Option Product Hyvä](https://www.infrangible.dev/modules/catalog-product-option-product-hyva)
+(`infrangible/m2-catalog-product-option-product-hyva`) as well.
+
 ## Requirements
 
 - Magento Open Source or Adobe Commerce 2.4.6 or newer
